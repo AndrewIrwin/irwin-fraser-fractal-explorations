@@ -1,10 +1,13 @@
-# Fractal explorer
+# Irwin–Fraser fractal explorations
 
-**[Open the app](https://andrewirwin.github.io/irwin-fraser-fractal-explorations/)**
+Two interactive apps about fractals and the waves that run on them:
 
-An interactive fractal explorer in one HTML file. It is plain JavaScript with no libraries and no build step. Open `index.html` in a browser. The 3D view needs WebGL 2. The Jost typeface loads from Google Fonts, with a fallback when offline.
+- **[Fractal explorer](https://andrewirwin.github.io/irwin-fraser-fractal-explorations/)** draws Sierpinski gaskets, 2D and 3D tile fractals, and Cantor sets across every dilation ratio. Source: `index.html`.
+- **[Fractal waves](https://andrewirwin.github.io/irwin-fraser-fractal-explorations/waves/)** runs a three-state cellular automaton of chemical waves on 2D and 3D tile fractals. Source: `waves/index.html`.
 
-## Modes
+Each app is one HTML file in plain JavaScript, with no libraries and no build step. Open the file in a browser to run it locally. The 3D views need WebGL 2. The Jost typeface loads from Google Fonts, with a fallback when offline.
+
+## Fractal explorer
 
 ### Gasket
 
@@ -33,7 +36,7 @@ The long-run density of x → λx + (1 − λ)s, with s picked at random from a 
 - These densities are known as Bernoulli convolutions.
 - Each row is computed from the fixed-point equation F(x) = Σ wᵢ F((x − (1 − λ)sᵢ)/λ) for the cumulative distribution F, not by random sampling.
 
-## Controls
+### Controls
 
 | Action | Input |
 | --- | --- |
@@ -47,14 +50,41 @@ The long-run density of x → λx + (1 − λ)s, with s picked at random from a 
 
 Keyboard shortcuts work when the focus is not on a control. Settings are saved in your browser.
 
+## Fractal waves
+
+Black tiles are sites and holes are empty. Tiles are edited, mixed and randomized as in the explorer, but the fractal stops at a **maximum ramification depth** (5 by default). That gives a lattice of fixed resolution: 243 × 243 for the Sierpinski carpet and 243 × 243 × 243 for the Menger sponge. If a tile is too large for the chosen depth, the app uses the deepest level that fits and says so.
+
+### The automaton
+
+Every site is quiescent, active or refractory. At each step, all sites change together:
+
+1. A quiescent site with an active neighbour becomes active.
+2. An active site becomes refractory.
+3. A refractory site becomes quiescent.
+
+New seeds, if any, then turn quiescent sites active. This order matters. A seed that lands right behind a front can spread only away from it, and such one-way waves are what lets a loop trap a wave. In our tests, seeding during the update instead never produced a self-sustaining wave.
+
+- **Seeds:** click a tile, use one corner or central seed, scatter seeds at random, or keep seeding at every step.
+- **Neighbours:** all 8 in 2D or 26 in 3D, corners included, or only the 4 or 6 that share a side or face.
+- **Joined sides:** opposite sides are joined by default, so a wave that leaves one side comes back in at the other. This puts the 2D lattice on a torus and the 3D lattice on a 3-torus. Turn it off for closed edges.
+- **Readouts:** active sites, share of sites reached, growth exponents from a single seed, the number of independent loops, and the repeat period once seeding stops.
+
+### What to look for
+
+- On lattices with loops, such as the carpet, continuous seeding leads to self-sustaining oscillators that fill the lattice.
+- On tree-like lattices with closed edges, such as the snowflake, every wave dies out once seeding stops. Joining the sides gives the snowflake loops that run through its corners and edges, so waves can persist.
+- Mixed fractals can repeat with periods longer than the basic 3 steps.
+
+The rule is the standard Greenberg–Hastings model of an excitable medium. It was chosen to match the abstract of Irwin and Fraser (1990), not copied from the paper's text, so details such as the neighbourhood may differ from the original.
+
 ## References
 
-The Tiles and Cantor λ modes were prompted by these two papers:
+The first paper prompted the Tiles mode and Fractal waves. The second prompted the Cantor λ mode.
 
 - A. J. Irwin and S. J. Fraser, "Cellular automaton model of chemical wave propagation on fractals," *The Journal of Chemical Physics* **93**(5), 3471–3483 (1990). [doi:10.1063/1.458829](https://doi.org/10.1063/1.458829)
 - A. J. Irwin, S. J. Fraser and R. Kapral, "Stochastically induced coherence in bistable systems," *Physical Review Letters* **64**(20), 2343–2346 (1990). [doi:10.1103/PhysRevLett.64.2343](https://doi.org/10.1103/PhysRevLett.64.2343)
 
-The app is an independent implementation. It does not reproduce the papers' figures, and it does not simulate chemical waves.
+The apps are independent implementations and do not reproduce the papers' figures.
 
 ### A. K. Dewdney, "Computer Recreations," *Scientific American*
 

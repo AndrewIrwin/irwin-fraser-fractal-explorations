@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<!-- Fractal waves. MIT License. Copyright (c) 2026 Andrew Irwin. Full text in LICENSE. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fractal waves</title>
+<meta name="claude:search" content="A three-state cellular automaton of chemical waves running on 2D and 3D fractal lattices such as the Sierpinski carpet, snowflake and Menger sponge. Opposite sides can be joined so waves wrap around a torus or 3-torus. Edit the tile, set the depth, seed waves by clicking, at random or continuously, and watch fronts spread, collide and form oscillators. Black tiles with red and amber waves beside a yellow control panel. An excitable medium, Greenberg-Hastings model.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#15130c;--panel:#ffd02e;--field:#fff3c4;--line:#8a6c00;--act:#f0261a;--ref:#ff9d00}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Jost,Futura,"Century Gothic",sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border:1.5px solid var(--ink);background:none;border-radius:4px;cursor:pointer}
+button.on,button[aria-pressed=true]{background:var(--ink);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #2f6bff;outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:100%}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,52fr) minmax(0,48fr)}}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+#stage{position:relative;overflow:hidden}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#cv{touch-action:none;cursor:crosshair}#cv.drag{cursor:grabbing}
+#zoom{position:absolute;right:12px;top:12px;display:flex;gap:6px}#zoom button{background:#fff;min-width:44px}
+#key{position:absolute;left:16px;top:10px;pointer-events:none;font-size:14px;line-height:1.35;display:grid;gap:2px}
+#key span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:7px;background:var(--c)}
+#note{position:absolute;left:16px;bottom:12px;right:16px;pointer-events:none;font-size:15px}#note span{background:#fff;padding:2px 6px;border-radius:3px}
+</style>
+<section id="stage" aria-label="Fractal view">
+<canvas id="gl" style="display:none"></canvas>
+<canvas id="cv" tabindex="0" aria-label="Fractal lattice. Click a tile to start a wave. Drag to pan or turn, scroll or pinch to zoom."></canvas>
+<div id="key"><span style="--c:#000">Quiescent</span><span style="--c:var(--act)">Active</span><span style="--c:var(--ref)">Refractory</span></div>
+<div id="zoom"><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
+<div id="note"><span id="msg"></span></div>
+</section>
+<style>
+aside{background:var(--panel);overflow-y:auto;padding:20px 20px 28px;display:flex;flex-direction:column;gap:20px}
+h1{font-size:32px;line-height:1.05;font-weight:600;margin:0}
+h2{font-size:18px;font-weight:600;margin:0}
+section.s{display:grid;gap:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.two{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.two button{border-radius:0;padding:0 6px;margin-left:-1.5px}.two button:first-child{border-radius:4px 0 0 4px;margin-left:0}.two button:last-child{border-radius:0 4px 4px 0}
+label.f{display:block}label.f>span{display:flex;justify-content:space-between;gap:12px}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--ink);display:block}
+select,.txt{width:100%;height:44px;border:1.5px solid var(--line);background:var(--field);border-radius:4px;padding:0 8px;font-size:16px}.txt.bad{border:3px solid #d3200f}
+.chk{display:flex;gap:8px;align-items:center;min-height:36px;cursor:pointer}.chk input{width:20px;height:20px;accent-color:var(--ink);margin:0}
+output,b{font-weight:600;font-variant-numeric:tabular-nums}
+p{font-size:15px;margin:0}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:14px}.plots b{display:block;font-size:28px;line-height:1.05}.plots canvas{display:block;width:100%;height:64px;margin-top:6px}
+#grid{display:grid;gap:12px}.lab{font-size:14px}.tg{display:grid;gap:3px}
+.tg button{min-height:0;padding:0;aspect-ratio:1;border:1.5px solid var(--line);border-radius:2px}.tg button[aria-pressed=true]{background:#000;border-color:#000}
+dl{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin:0;font-size:15px}dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+details a{color:inherit}summary{cursor:pointer;min-height:32px}details p{margin-bottom:8px}
+</style>
+<aside>
+<h1>Fractal waves</h1>
+<section class="s">
+<div class="row"><button id="play" class="on">Pause</button><button id="step">Step</button><button id="clear">Clear waves</button></div>
+<div class="plots"><div><b id="aN">0</b>active now<canvas id="pA" aria-label="Active sites over time"></canvas></div><div><b id="cN">0%</b>reached so far<canvas id="pC" aria-label="Share of sites reached over time"></canvas></div></div>
+<p id="stat" aria-live="off"></p><p id="expo" hidden></p>
+<label class="f"><span>Speed <output id="spO"></output></span><input type="range" id="sp" min="1" max="60" step="1"></label><p>High speeds make the lattice flicker.</p>
+</section>
+<section class="s"><h2>Seeds</h2>
+<p>Click any tile to start a wave there, or start again with:</p>
+<div class="row"><button id="sCor">Corner seed</button><button id="sMid">Central seed</button></div>
+<label class="f"><span>Random seeds at the start <output id="p0O"></output></span><input type="range" id="p0" min="-5" max="-0.5" step="0.1"></label>
+<button id="scat">Scatter seeds</button>
+<div><label class="chk"><input type="checkbox" id="cont">Keep seeding at every step</label>
+<label class="f"><span>Chance per quiet site per step <output id="pcO"></output></span><input type="range" id="pc" min="-6" max="-1" step="0.1"></label></div>
+</section>
+<section class="s"><h2>Fractal</h2>
+<div class="two" role="group" aria-label="Dimensions"><button id="d2">2D</button><button id="d3">3D</button></div>
+<label class="f"><span>Start from</span><select id="tpre"></select></label>
+<label class="f"><span>Maximum ramification depth <output id="depO"></output></span><input type="range" id="dep" min="1" max="8" step="1"></label>
+<p id="cap" hidden></p>
+<label class="f"><span>A wave spreads to</span><select id="nb"></select></label>
+<label class="chk"><input type="checkbox" id="tor"><span id="torT"></span></label>
+<div id="only3" class="s" style="display:grid;gap:12px"><label class="f"><span>Cut away</span><select id="cut"><option value="n">Nothing</option><option value="a">Along one side</option><option value="d">Corner to corner</option></select></label>
+<label class="f" id="cutL"><span>Keep <output id="cutO"></output></span><input type="range" id="cutAt" min="0.02" max="0.98" step="0.005"></label>
+<label class="chk"><input type="checkbox" id="only">Show only the waves</label></div>
+<dl><dt>Lattice</dt><dd id="fG"></dd><dt>Sites</dt><dd id="fN"></dd><dt>Fractal dimension</dt><dd id="fD"></dd><dt>Separate pieces<span class="at"></span></dt><dd id="fP"></dd><dt>Independent loops<span class="at"></span></dt><dd id="fL"></dd></dl>
+<p id="topo"></p>
+</section>
+<section class="s"><h2>Tile</h2>
+<div class="two" role="group" aria-label="Tile to edit"><button id="tA">Tile A</button><button id="tB">Tile B</button></div>
+<p>Black cells are tiles. The rest are holes. Click a cell to change it.</p>
+<select id="tb" aria-label="Tile size"></select>
+<div id="grid"></div>
+<label class="chk"><input type="checkbox" id="sym">Edit symmetrically</label>
+<div class="row"><button id="rnd">Random tile</button><button id="undo">Undo</button><button id="redo">Redo</button></div>
+<label class="f"><span>Tile used at each site</span><select id="mix"><option value="f">Fixed order, same across a level</option><option value="r">Random, chosen at every site</option></select></label>
+<div id="mixF"><label class="f"><span>Order of tiles, largest first</span><input class="txt" id="seq" autocomplete="off" spellcheck="false" maxlength="10"></label><p style="margin-top:4px">The order repeats: AB alternates the two tiles.</p></div>
+<div id="mixR"><label class="f"><span>Chance of tile B <output id="pbO"></output></span><input type="range" id="pb" min="0" max="1" step="0.01"></label><p style="margin-bottom:8px">Random tiles share one size, so that all sites fit one lattice.</p><button id="reseed">New arrangement</button></div>
+<p id="unused"></p>
+</section>
+<details><summary>About the model</summary>
+<p>Every tile is a site in one of three states. A quiescent site turns active when a neighbour is active. An active site turns refractory at the next step, and a refractory site turns quiescent at the step after. All sites change together. New seeds then land on sites that are quiescent.</p>
+<p>With opposite sides joined, a wave that leaves one side comes back in at the other. In 2D the lattice then lies on a torus. In 3D it lies on a 3-torus, the same idea one dimension up.</p>
+<p>Fronts move one site per step. Two fronts that meet have nowhere left to go, so they vanish. A seed that lands just behind a front can only spread the other way. On a loop, such a one-way wave can chase its own tail for ever.</p>
+<p>After A. J. Irwin and S. J. Fraser, “Cellular automaton model of chemical wave propagation on fractals,” <a href="https://doi.org/10.1063/1.458829">J. Chem. Phys. 93, 3471 (1990)</a>. The update rule here is the standard one for a three-state excitable medium (Greenberg–Hastings). It was chosen to match the paper’s abstract, not copied from its text.</p>
+<p>MIT License, copyright 2026 Andrew Irwin.</p></details>
+</aside>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d'),glc=$('gl'),fmt=n=>n.toLocaleString('en');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,clone=o=>JSON.parse(JSON.stringify(o));
+// ---------- tiles ----------
+const cells=(b,d,f)=>{const m=[];for(let z=0;z<(d===3?b:1);z++)for(let y=0;y<b;y++)for(let x=0;x<b;x++)m.push(f(x,y,z,d===3?[x,y,z]:[x,y])?1:0);return{b,m}};
+const mid=c=>c.filter(v=>v===1).length,snow=(x,y,z,c)=>mid(c)===0||mid(c)===c.length;
+const carpet=cells(3,2,(x,y,z,c)=>mid(c)<2),flake=cells(3,2,snow),plus=cells(3,2,(x,y,z,c)=>mid(c)>=1),full2=cells(3,2,()=>1);
+const menger=cells(3,3,(x,y,z,c)=>mid(c)<2),flake3=cells(3,3,snow),cross3=cells(3,3,(x,y,z,c)=>mid(c)>=2);
+// name, tile A, tile B, order, random mixing, neighbours (n: shared sides only)
+const TP={2:[['Sierpinski carpet',carpet,flake,'A'],['Snowflake',flake,carpet,'A'],['Cross',plus,carpet,'A',,'n'],['Mixed: carpet then snowflake',carpet,flake,'AB'],['Mixed: snowflake then carpet',flake,carpet,'AB'],['Random: carpet or snowflake at each site',carpet,flake,'A',{p:.5,seed:7}],['Gasket from a 2 × 2 tile',cells(2,2,(x,y)=>x+y<2),carpet,'A'],['Four-hole carpet, 5 × 5',cells(5,2,(x,y)=>!(x%2&&y%2)),flake,'A'],['Solid square, no holes',full2,carpet,'A']],
+3:[['Menger sponge',menger,flake3,'A'],['3D snowflake',flake3,menger,'A'],['3D cross',cross3,menger,'A',,'n'],['Mixed: sponge then snowflake',menger,flake3,'AB'],['Mixed: snowflake then sponge',flake3,menger,'AB'],['Random: sponge or snowflake at each site',menger,flake3,'A',{p:.5,seed:7}],['Tetrahedral gasket, 2 × 2 × 2',cells(2,3,(x,y,z)=>(x+y+z)%2===0),menger,'A'],['Open lattice, 5 × 5 × 5',cells(5,3,(x,y,z,c)=>c.filter(v=>v%2).length<2),menger,'A']]};
+const mk=a=>clone({A:a[1],B:a[2],seq:a[3],rnd:a[4]});
+let tl={d:2,2:mk(TP[2][0]),3:mk(TP[3][0])},edit='A';
+let S={tor:true,dep:5,nb:'a',sp:8,p0:-3,cont:true,pc:-4,sym:true,cut:'n',cutAt:.5,only:false};
+const cur=()=>tl[tl.d],cnum=t=>t.m.reduce((a,b)=>a+b,0),newSeed=()=>1+Math.floor(Math.random()*4e9);
+const mix32=x=>{x^=x>>>16;x=Math.imul(x,0x7feb352d);x^=x>>>15;x=Math.imul(x,0x846ca68b);return(x^x>>>16)>>>0};
+// Random mixing: a site's address is hashed level by level and the hash picks its tile. The shader repeats this exactly.
+const hNext=(h,i)=>mix32((Math.imul(h,0x9E3779B1)+i+1)|0),hTh=()=>Math.min(4294967295,Math.round(cur().rnd.p*4294967296)),pickB=(h,th)=>mix32(h^0x5bd1e995)<th;
+const used=()=>{const c=cur();return c.rnd?[c.rnd.p<1&&'A',c.rnd.p>0&&'B'].filter(Boolean):[...new Set(c.seq)]};
+const tileAt=l=>{const c=cur();return c[c.seq[l%c.seq.length]]},bAt=l=>cur().rnd?cur().A.b:tileAt(l).b,nAt=l=>cur().rnd?Math.max(...used().map(k=>cnum(cur()[k]))):cnum(tileAt(l));
+// Deepest level that fits: 256 cells per side in 3D (the texture limit every WebGL 2 device has) and 6 million sites.
+function fitDepth(want,maxN=6e6){const lim=tl.d===3?256:3200;let G=1,N=1,l=0;while(l<want&&G*bAt(l)<=lim&&N*nAt(l)<=maxN){G*=bAt(l);N*=nAt(l);l++}return Math.max(1,l)}
+// ---------- lattice: one byte per cell with a one-cell border. 0 quiescent, 1 active, 2 refractory, 255 hole ----------
+function build(L){
+  const d=tl.d,c=cur(),r=c.rnd,th=r?hTh():0,T=['A','B'].map(k=>({b:c[k].b,on:c[k].m.flatMap((v,i)=>v?[i]:[])})),lv=Array.from({length:L},(_,l)=>c.seq[l%c.seq.length]==='B'?1:0);
+  let G=1;for(let l=0;l<L;l++)G*=bAt(l);const W=G+2,W2=d===3?W*W:0,st=new Uint8Array(d===3?W*W*W:W*W).fill(255);let sites=null,n=0;
+  const go=(l,x,y,z,s,h)=>{if(l===L){if(sites){const i=(z+1)*W2+(y+1)*W+x+1;sites[n]=i;st[i]=0}n++;return}
+    const t=T[r?(pickB(h,th)?1:0):lv[l]],b=t.b,q=s/b;for(const i of t.on)go(l+1,x+(i%b)*q,y+(Math.floor(i/b)%b)*q,z+Math.floor(i/b/b)*q,q,r?hNext(h,i):0)};
+  go(0,0,0,0,G,r?r.seed:0);sites=new Int32Array(n);n=0;go(0,0,0,0,G,r?r.seed:0);
+  const o={L,G,W,W2,st,sites,n};if(S.tor)ghosts(o);return o}
+// Joining opposite sides: a border cell whose wrapped-round position holds a site is marked 254. A neighbour lookup
+// that hits 254 is sent on to that site, so only lookups across an edge cost anything extra.
+function wrap(o,i){const{G,W,W2}=o,f=v=>v===0?G:v===G+1?1:v;return W2?f(Math.floor(i/W2))*W2+f(Math.floor(i/W)%W)*W+f(i%W):f(Math.floor(i/W))*W+f(i%W)}
+function ghosts(o){const{G,W,W2,st}=o,e=G+1,put=i=>{if(st[wrap(o,i)]===0)st[i]=254};
+  if(!W2){for(let k=0;k<=e;k++)for(const i of[k,e*W+k,k*W,k*W+e])put(i);return}
+  for(let a=0;a<=e;a++)for(let b=0;b<=e;b++)for(const i of[a*W+b,e*W2+a*W+b,a*W2+b,a*W2+e*W+b,a*W2+b*W,a*W2+b*W+e])put(i)}
+function offsets(o,nb){const r=[];for(let z=(tl.d===3?-1:0);z<=(tl.d===3?1:0);z++)for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){const k=Math.abs(x)+Math.abs(y)+Math.abs(z);if(k&&(nb==='a'||k===1))r.push(z*o.W2+y*o.W+x)}return Int32Array.from(r)}
+let la=null,off=null;
+// ---------- the automaton ----------
+let act=[],ref=[],t=0,cov=null,covN=0,hA=[],hC=[],seen=new Map,period=0,playing=true,solo=false,lastHash=0,changed=true;
+function note0(){seen.clear();period=0}
+function clearW(){for(const i of act)la.st[i]=0;for(const i of ref)la.st[i]=0;act=[];ref=[];t=0;cov.fill(0);covN=0;hA=[0];hC=[0];solo=false;lastHash=0;note0();changed=true}
+function touch(i){if(!cov[i]){cov[i]=1;covN++}}
+function seed(list){for(const i of list)if(la.st[i]===0){la.st[i]=1;act.push(i);touch(i)}hA[hA.length-1]=act.length;hC[hC.length-1]=covN;note0();changed=true}
+const skip=p=>1+Math.floor(Math.log(1-Math.random())/Math.log(1-p)); // gap to the next success in independent trials
+function sprinkle(p,f){for(let i=skip(p)-1;i<la.n;i+=skip(p))f(la.sites[i])}
+function tick(){
+  const st=la.st,nx=[];
+  for(let k=0;k<act.length;k++){const a=act[k];for(let j=0;j<off.length;j++){let i=a+off[j],v=st[i];if(v===254){i=wrap(la,i);v=st[i]}if(v===0){st[i]=3;nx.push(i)}}}
+  for(let k=0;k<ref.length;k++)st[ref[k]]=0;
+  for(let k=0;k<act.length;k++)st[act[k]]=2;
+  // Seeds land after the update, on sites that are quiescent now. One that lands right behind a refractory tail can
+  // only spread away from it. Such one-way waves are what lets a loop trap a wave. Seeding during the update can't make them.
+  if(S.cont)sprinkle(10**S.pc,i=>{if(st[i]===0){st[i]=3;nx.push(i)}});
+  let h=0;for(let k=0;k<nx.length;k++){const i=nx[k];st[i]=1;touch(i);h=(h+mix32(i)*(1+(i&1023)))%9007199254740881}
+  ref=act;act=nx;t++;hA.push(act.length);hC.push(covN);if(hA.length>40000){hA=hA.slice(-20000);hC=hC.slice(-20000);solo=false}
+  // The active sets now and one step ago fix the whole state, so a repeated pair means a repeating pattern.
+  if(S.cont)solo=false;else if(!period&&(act.length||ref.length)){const key=h+'|'+lastHash;if(seen.has(key)){period=t-seen.get(key)}else if(seen.size<50000)seen.set(key,t)}
+  if(S.cont&&seen.size)note0();lastHash=h;changed=true}
+function rebuild(){
+  const L=fitDepth(S.dep);la=build(L);off=offsets(la,S.nb);cov=new Uint8Array(la.st.length);act=[];ref=[];texNew=true;clearW();
+  if(S.cont)playing=true;else{seed([corner()]);solo=true;playing=true}
+  facts();clearTimeout(topoT);$('fP').textContent=$('fL').textContent='…';$('topo').textContent='';topoT=setTimeout(topology,60)}
+let topoT=0,texNew=true;
+const corner=()=>{let b=la.sites[0],bd=1e9;for(const i of la.sites){const[x,y,z]=xyz(i),s=x+y+z;if(s<bd){bd=s;b=i}if(!s)break}return b};
+const xyz=i=>{const{W,W2}=la;return tl.d===3?[i%W-1,Math.floor(i/W)%W-1,Math.floor(i/W2)-1]:[i%W-1,Math.floor(i/W)-1,0]};
+const central=()=>{const c=(la.G-1)/2;let b=0,bd=1e9;for(const i of la.sites){const[x,y,z]=xyz(i),d=(x-c)**2+(y-c)**2+(tl.d===3?(z-c)**2:0);if(d<bd){bd=d;b=i}}return b};
+// Pieces and loops of the lattice as the waves see it: links join neighbours, loops = links − sites + pieces.
+function loopsOf(o,of,joined){
+  const st=o.st,mark=new Uint8Array(st.length),q=new Int32Array(o.n);let links=0,pc=0;
+  for(const s of o.sites){if(mark[s])continue;pc++;let h=0,e=0;q[e++]=s;mark[s]=1;while(h<e){const a=q[h++],met=o.G<3?new Set([a]):null;for(const f of of){let i=a+f;if(st[i]===255)continue;if(st[i]===254){if(!joined)continue;i=wrap(o,i)}if(met){if(met.has(i))continue;met.add(i)}links++;if(!mark[i]){mark[i]=1;q[e++]=i}}}}
+  return[pc,links/2-o.n+pc]}
+function topology(){
+  const L=fitDepth(la.L,4e5),o=L===la.L?la:build(L),of=offsets(o,S.nb),[pc,loops]=loopsOf(o,of,S.tor),flat=S.tor&&loops?loopsOf(o,of,false)[1]:loops;
+  $('fP').textContent=fmt(pc);$('fL').textContent=fmt(loops);document.querySelectorAll('.at').forEach(e=>e.textContent=L===la.L?'':` at depth ${L}`);
+  $('topo').textContent=loops&&!flat?'No loops of its own, but joining the sides makes some. A one-way wave can circle them and keep itself going.':loops?'Sponge-like: waves can circle a loop and keep themselves going.':(pc>1?'In pieces with no loops':'Tree-like: no loops')+', so every wave dies out once seeding stops.'}
+function facts(){
+  const c=cur(),d=tl.d;$('fG').textContent=Array(d).fill(fmt(la.G)).join(' × ');$('fN').textContent=fmt(la.n);
+  let D;if(c.rnd)D=Math.log((1-c.rnd.p)*cnum(c.A)+c.rnd.p*cnum(c.B))/Math.log(c.A.b);else{let u=0,v=0;for(const k of c.seq){u+=Math.log(cnum(c[k]));v+=Math.log(c[k].b)}D=u/v}$('fD').textContent=D.toFixed(4);la.D=D;
+  $('depO').textContent=S.dep;$('cap').hidden=la.L>=S.dep;$('cap').textContent=`Drawn to depth ${la.L}, the deepest that fits for this tile.`}
+// ---------- drawing ----------
+let W=0,H=0,q=1,bw=0,bh=0,img,view={x:.5,y:.5,z:200},z0=200,dirty=true,gl=null,glu,glBad=false,aaT=0;
+const cam={yaw:.65,pit:.5,dist:2.9,t:[.5,.5,.5]},rgb=(r,g,b)=>(255<<24|b<<16|g<<8|r)>>>0,LUT=new Uint32Array(256);LUT[0]=rgb(0,0,0);LUT[1]=rgb(240,38,26);LUT[2]=rgb(255,157,0);
+function paint2(){
+  const{G,W:P,st}=la,Z=view.z*q,px=new Uint32Array(img.data.buffer),gx=new Int32Array(bw);
+  for(let i=0;i<bw;i++){const v=Math.floor((view.x+(i+.5-bw/2)/Z)*G);gx[i]=v<0||v>=G?-1:v+1}
+  for(let j=0,a=0;j<bh;j++){const v=Math.floor((view.y-(j+.5-bh/2)/Z)*G);if(v<0||v>=G){px.fill(0,a,a+=bw);continue}const r=(v+1)*P;for(let i=0;i<bw;i++,a++)px[a]=gx[i]<0?0:LUT[st[r+gx[i]]]}
+  if(Z/G<1.5)for(const[l,c]of[[ref,LUT[2]],[act,LUT[1]]])for(const s of l){const X=Math.floor(((s%P-.5)/G-view.x)*Z+bw/2),Y=Math.floor((view.y-(Math.floor(s/P)-.5)/G)*Z+bh/2);if(X>=0&&Y>=0&&X<bw&&Y<bh)px[Y*bw+X]=c}
+  g.putImageData(img,0,0)}
+const FS=`#version 300 es
+precision highp float;precision highp int;precision highp usampler3D;
+uniform vec2 uR;uniform vec3 uO,uX,uY,uZ,uN;uniform float uC;uniform int uL,uS,uG,uB[2],uQ[12];uniform uvec4 uM[2];uniform bool uRn,uW;uniform uint uTh,uSd;uniform usampler3D uT;out vec4 o;
+uint mx(uint x){x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;return x^(x>>16);}
+bool bit(int t,int i){return((uM[t][i>>5]>>uint(i&31))&1u)==1u;}
+vec4 tr(vec3 rd){
+ rd+=vec3(equal(rd,vec3(0)))*1e-7;vec3 iv=1./rd,sg=sign(rd),a=-uO*iv,b=(1.-uO)*iv,lo=min(a,b),hi=max(a,b);
+ float tn=max(lo.x,max(lo.y,lo.z)),tf=min(hi.x,min(hi.y,hi.z));int ax=lo.x>=lo.y&&lo.x>=lo.z?0:lo.y>=lo.z?1:2;
+ float dn=dot(uN,rd),dd=uC-dot(uN,uO);
+ if(dn>0.)tf=min(tf,dd/dn);else if(dn<0.){float c=dd/dn;if(c>tn){tn=c;ax=3;}}else if(dd<0.)return vec4(0);
+ if(tf<=max(tn,0.))return vec4(0);
+ float t=max(tn,0.);const float e=3e-6;vec3 p=uO+rd*t;
+ if(tn>0.){if(ax==3)p+=rd*e;else p[ax]=sg[ax]>0.?e:1.-e;}
+ for(int i=0;i<600;i++){
+  if(any(lessThan(p,vec3(0)))||any(greaterThan(p,vec3(1))))return vec4(0);
+  vec3 q=p,l=vec3(0);float s=1.;bool h=true;uint H=uSd;
+  for(int k=0;k<uL;k++){int T=uRn?(mx(H^0x5bd1e995u)<uTh?1:0):uQ[k];float B=float(uB[T]);q*=B;vec3 d=clamp(floor(q),0.,B-1.);q-=d;s/=B;l+=d*s;int I=int(d.x+B*(d.y+B*d.z)+.5);
+   if(!bit(T,I)){h=false;break;}if(uRn)H=mx(H*0x9E3779B1u+uint(I)+1u);}
+  if(h){uint v=texelFetch(uT,clamp(ivec3(l*float(uG)+.5),0,uG-1),0).r;
+   if(!uW||v>0u){float f=exp(-float(i)*.03);
+    if(v==0u)return vec4(vec3(ax==0?.2:ax==1?.34:ax==2?.09:0.)*f,1);
+    return vec4((v==1u?vec3(.94,.15,.10):vec3(1.,.62,0.))*(ax==0?.86:ax==2?.72:1.)*(uW?.55+.45*f:.35+.65*f),1);}}
+  vec3 ed=l+step(0.,rd)*s,tt=(ed-uO)*iv;ax=tt.x<=tt.y&&tt.x<=tt.z?0:tt.y<=tt.z?1:2;t=tt[ax];
+  if(t>=tf)return vec4(0);p=uO+rd*t;p[ax]=ed[ax]+sg[ax]*e;}
+ return vec4(0,0,0,uW?0.:1.);}
+void main(){vec4 c=vec4(0);for(int i=0;i<uS*uS;i++){vec2 j=(vec2(i%uS,i/uS)+.5)/float(uS)-.5;vec2 v=(gl_FragCoord.xy+j-uR*.5)/(uR.y*.5);c+=tr(normalize(uZ*2.2+uX*v.x+uY*v.y));}o=c/float(uS*uS);}`;
+function initGL(){
+  gl=glc.getContext('webgl2',{premultipliedAlpha:true,antialias:false});if(!gl){glBad=true;return}
+  const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,'#version 300 es\nvoid main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0,1);}'],[gl.FRAGMENT_SHADER,FS]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)&&!gl.isContextLost())console.error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)){glBad=true;return}gl.useProgram(p);glu=n=>glu[n]??=gl.getUniformLocation(p,n);texNew=true}
+glc.addEventListener('webglcontextlost',e=>e.preventDefault());glc.addEventListener('webglcontextrestored',()=>{gl=null;dirty=true;wake()});
+function camAxes(){const{yaw:a,pit:b}=cam;return{f:[-Math.sin(a)*Math.cos(b),-Math.sin(b),-Math.cos(a)*Math.cos(b)],r:[Math.cos(a),0,-Math.sin(a)],u:[-Math.sin(a)*Math.sin(b),Math.cos(b),-Math.cos(a)*Math.sin(b)]}}
+const plane=()=>S.cut==='a'?[[1,0,0],S.cutAt]:S.cut==='d'?[[1,1,1],3*S.cutAt]:[[0,0,0],1];
+function upload(){const{G,W:P,st}=la;gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.pixelStorei(gl.UNPACK_ROW_LENGTH,P);gl.pixelStorei(gl.UNPACK_IMAGE_HEIGHT,P);for(const k of['PIXELS','ROWS','IMAGES'])gl.pixelStorei(gl['UNPACK_SKIP_'+k],1);
+  if(texNew){if(glu.tex)gl.deleteTexture(glu.tex);glu.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_3D,glu.tex);for(const k of['MIN','MAG'])gl.texParameteri(gl.TEXTURE_3D,gl[`TEXTURE_${k}_FILTER`],gl.NEAREST);gl.texStorage3D(gl.TEXTURE_3D,1,gl.R8UI,G,G,G);texNew=false}
+  gl.texSubImage3D(gl.TEXTURE_3D,0,0,0,0,G,G,G,gl.RED_INTEGER,gl.UNSIGNED_BYTE,st)}
+function paint3(ss,up){
+  if(!gl)initGL();if(glBad||gl.isContextLost())return;if(up||texNew)upload();
+  const s=Math.min(devicePixelRatio||1,Math.sqrt(8e5/(W*H))),w=Math.round(W*s),h=Math.round(H*s);if(glc.width!==w||glc.height!==h){glc.width=w;glc.height=h}
+  const{f,r,u}=camAxes(),c=cur(),mask=t=>{const a=[0,0,0,0];t.m.forEach((v,i)=>{if(v)a[i>>5]|=1<<(i&31)});return a},[n,k]=plane();
+  gl.viewport(0,0,w,h);gl.uniform2f(glu('uR'),w,h);gl.uniform3fv(glu('uO'),cam.t.map((v,i)=>v-f[i]*cam.dist));gl.uniform3fv(glu('uX'),r);gl.uniform3fv(glu('uY'),u);gl.uniform3fv(glu('uZ'),f);gl.uniform3fv(glu('uN'),n);gl.uniform1f(glu('uC'),k);
+  gl.uniform1i(glu('uL'),la.L);gl.uniform1i(glu('uG'),la.G);gl.uniform1i(glu('uS'),ss);gl.uniform1i(glu('uW'),S.only?1:0);gl.uniform1iv(glu('uB'),[c.A.b,c.B.b]);gl.uniform1iv(glu('uQ'),Array.from({length:12},(_,l)=>c.seq[l%c.seq.length]==='B'?1:0));
+  gl.uniform4uiv(glu('uM'),Uint32Array.from([...mask(c.A),...mask(c.B)].map(v=>v>>>0)));gl.uniform1i(glu('uRn'),c.rnd?1:0);gl.uniform1ui(glu('uTh'),c.rnd?hTh():0);gl.uniform1ui(glu('uSd'),c.rnd?c.rnd.seed:0);gl.drawArrays(gl.TRIANGLES,0,3)}
+function plot(id,h,col,max){const c=$(id),w=c.clientWidth,hh=c.clientHeight,k=Math.min(2,devicePixelRatio||1);if(!w)return;if(c.width!==Math.round(w*k)){c.width=Math.round(w*k);c.height=Math.round(hh*k)}
+  const x=c.getContext('2d');x.setTransform(k,0,0,k,0,0);x.clearRect(0,0,w,hh);const n=Math.max(60,h.length-1),y=v=>hh-2-(max?v/max:0)*(hh-5);x.fillStyle=col;x.beginPath();x.moveTo(0,hh-1);
+  for(let i=0;i<=w;i++){const a=Math.floor(i/w*n),b=Math.min(h.length-1,Math.max(a,Math.floor((i+1)/w*n)-1));if(a>=h.length){x.lineTo(i,hh-1);break}let m=0;for(let j=a;j<=b;j++)if(h[j]>m)m=h[j];x.lineTo(i,y(m))}x.lineTo(w,hh-1);x.fill();x.fillStyle='#15130c';x.fillRect(0,hh-1.5,w,1.5)}
+// Growth from one seed: slopes of log N(t) and log S(t) while no more than half the lattice has been reached.
+function growth(){
+  if(!solo)return null;let e=hC.length-1;while(e>0&&hC[e]>la.n/2)e--;if(e<12)return null;
+  const fit=h=>{let n=0,a=0,b=0,c=0,d=0;for(let i=3;i<=e;i++)if(h[i]>0){const x=Math.log(i+(S.tor?.5:1)),y=Math.log(h[i]),w=1/i;n+=w;a+=w*x;b+=w*y;c+=w*x*x;d+=w*x*y}return(n*d-a*b)/(n*c-a*a)};return[fit(hC),fit(hA)]}
+function readout(){
+  $('aN').textContent=fmt(act.length);const s=covN/la.n*100;$('cN').textContent=(s===0||s===100?s:s<.1?'<0.1':s>99.9?'>99.9':s.toFixed(1))+'%';
+  plot('pA',hA,'#f0261a',hA.reduce((a,b)=>a>b?a:b,1));plot('pC',hC,'#15130c',la.n);
+  $('stat').textContent=`Step ${fmt(t)}. `+(S.cont?'New seeds keep arriving.':!act.length&&!ref.length?(t?'All quiet: every wave has died out.':'No waves yet.'):period?(period===1?'Nothing changes.':`Self-sustaining: the pattern repeats every ${fmt(period)} steps.`):'Waves are spreading.');
+  const r=growth();$('expo').hidden=!r;if(r)$('expo').textContent=`From this one seed, sites reached grow about as t^${r[0].toFixed(2)} and active sites as t^${r[1].toFixed(2)}. The fractal dimension is ${la.D.toFixed(2)}.`}
+let raf=0,prev=0,carry=0;
+const wake=()=>{if(!raf)raf=requestAnimationFrame(frame)};
+function frame(now){
+  raf=0;if(!bw||!la)return;const dt=Math.min(.1,(now-prev)/1000||0);prev=now;
+  if(playing){carry+=dt*S.sp;const end=performance.now()+24;while(carry>=1&&performance.now()<end){tick();carry--}if(carry>2)carry=0;if(!S.cont&&!act.length&&!ref.length){playing=false;ui()}}
+  if(dirty||changed){if(tl.d===2)paint2();else{g.clearRect(0,0,bw,bh);paint3(1,changed);clearTimeout(aaT);if(!playing)aaT=setTimeout(()=>tl.d===3&&!playing&&paint3(2),180)}}
+  if(changed)readout();dirty=changed=false;if(playing)wake()}
+const redraw=()=>{dirty=true;wake()};
+function resize(){const r=$('stage').getBoundingClientRect();if(!r.width||!r.height)return;const m=W?view.z/z0:0;W=r.width;H=r.height;q=Math.min(devicePixelRatio||1,Math.sqrt(1.7e6/(W*H)));bw=cv.width=Math.floor(W*q);bh=cv.height=Math.floor(H*q);img=g.createImageData(bw,bh);z0=Math.max(40,Math.min(W-40,H-(W<560?140:128)));if(m)view.z=m*z0;else fit();changed=true;redraw()}
+function fit(){view={x:.5,y:.5+(W<560?8:18)/z0,z:z0};Object.assign(cam,{yaw:.65,pit:.5,dist:2.9,t:[.5,.5,.5]});redraw()}
+function zoomAt(X,Y,f){if(tl.d===3)cam.dist=Math.max(.05,Math.min(9,cam.dist/f));else{const z=Math.max(z0*.2,Math.min(z0*400,view.z*f)),a=(X-W/2)*(1/view.z-1/z),b=(Y-H/2)*(1/view.z-1/z);view.x+=a;view.y-=b;view.z=z}redraw()}
+function pan(dx,dy){if(tl.d===3){const{r,u}=camAxes(),k=cam.dist/(1.1*H);cam.t=cam.t.map((v,i)=>Math.max(-.5,Math.min(1.5,v-r[i]*dx*k+u[i]*dy*k)))}else{view.x-=dx/view.z;view.y+=dy/view.z}redraw()}
+function drag(dx,dy,mv){if(tl.d===3&&!mv){cam.yaw-=dx*.008;cam.pit=Math.max(-1.5,Math.min(1.5,cam.pit+dy*.008));redraw()}else pan(dx,dy)}
+// Which site is under the pointer
+function siteAt(X,Y){
+  const{G,W:P,W2,st}=la;
+  if(tl.d===2){const x=(view.x+(X-W/2)/view.z)*G,y=(view.y-(Y-H/2)/view.z)*G,R=Math.min(40,Math.ceil(9*G/view.z));let b=-1,bd=1e9;for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){const a=Math.floor(x)+i,c=Math.floor(y)+j;if(a<0||c<0||a>=G||c>=G)continue;const s=(c+1)*P+a+1;if(st[s]===255)continue;const d=(a+.5-x)**2+(c+.5-y)**2;if(d<bd&&(Math.max(Math.abs(i),Math.abs(j))<1||d<=(9*G/view.z)**2)){bd=d;b=s}}return b}
+  const{f,r,u}=camAxes(),vx=(X-W/2)/(H/2),vy=(H/2-Y)/(H/2),rd=f.map((v,i)=>v*2.2+r[i]*vx+u[i]*vy+1e-9),o=cam.t.map((v,i)=>v-f[i]*cam.dist),[n,k]=plane();let tn=0,tf=1e9;
+  for(let i=0;i<3;i++){const a=-o[i]/rd[i],b=(1-o[i])/rd[i];tn=Math.max(tn,Math.min(a,b));tf=Math.min(tf,Math.max(a,b))}
+  const dn=n.reduce((s,v,i)=>s+v*rd[i],0),dd=k-n.reduce((s,v,i)=>s+v*o[i],0);if(dn>0)tf=Math.min(tf,dd/dn);else if(dn<0)tn=Math.max(tn,dd/dn);else if(dd<0)return-1;
+  if(tn>=tf)return-1;tn+=1e-7;const c=rd.map((v,i)=>Math.max(0,Math.min(G-1,Math.floor((o[i]+v*tn)*G))));
+  for(let s=0;s<3*G+3;s++){const i=(c[2]+1)*W2+(c[1]+1)*P+c[0]+1;if(st[i]!==255&&!(S.only&&st[i]===0))return i;let a=0,m=1e9;for(let j=0;j<3;j++){const v=((c[j]+(rd[j]>0?1:0))/G-o[j])/rd[j];if(v<m){m=v;a=j}}if(m>=tf)return-1;c[a]+=rd[a]>0?1:-1;if(c[a]<0||c[a]>=G)return-1}return-1}
+const ptr=new Map;let tap=null;const at=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const c=at(e);tap=ptr.size||e.button?null:c;ptr.set(e.pointerId,c)});
+cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const c=at(e),o=ptr.get(e.pointerId);
+  if(ptr.size===2){const b=[...ptr].find(a=>a[0]!==e.pointerId)[1];pan((c[0]-o[0])/2,(c[1]-o[1])/2);zoomAt((c[0]+b[0])/2,(c[1]+b[1])/2,Math.hypot(c[0]-b[0],c[1]-b[1])/Math.max(1,Math.hypot(o[0]-b[0],o[1]-b[1])))}
+  else{if(tap&&Math.hypot(c[0]-tap[0],c[1]-tap[1])<5)return;tap=null;cv.classList.add('drag');drag(c[0]-o[0],c[1]-o[1],e.shiftKey||e.buttons===2)}ptr.set(e.pointerId,c)});
+const up=e=>{if(!ptr.delete(e.pointerId))return;cv.classList.remove('drag');if(tap&&e.type==='pointerup'){const i=siteAt(...at(e));if(i>=0&&la.st[i]===0){const fresh=!act.length&&!ref.length&&!S.cont;if(fresh)clearW();else solo=false;seed([i]);solo=fresh;playing=true;ui()}}tap=null};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(...at(e),Math.exp(-Math.max(-120,Math.min(120,e.deltaY*(e.deltaMode?30:1)))*(e.ctrlKey?.01:.0022)))},{passive:false});
+addEventListener('keydown',e=>{if(/INPUT|SELECT|BUTTON|SUMMARY/.test(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;const f={ArrowLeft:()=>drag(50,0),ArrowRight:()=>drag(-50,0),ArrowUp:()=>drag(0,50),ArrowDown:()=>drag(0,-50),'+':()=>zoomAt(W/2,H/2,1.4),'=':()=>zoomAt(W/2,H/2,1.4),'-':()=>zoomAt(W/2,H/2,1/1.4),0:fit,' ':()=>$('play').click(),s:()=>$('step').click()}[e.key];if(f){e.preventDefault();f()}});
+$('zi').onclick=()=>zoomAt(W/2,H/2,1.6);$('zo').onclick=()=>zoomAt(W/2,H/2,1/1.6);$('fit').onclick=fit;
+// ---------- controls ----------
+const one=v=>{const p=10**v;return p>=.095?(p*100).toFixed(0)+'%':'1 in '+fmt(+(1/p).toPrecision(2))};
+function ui(){
+  $('play').textContent=playing?'Pause':'Play';$('play').classList.toggle('on',playing);$('sp').value=S.sp;$('spO').textContent=S.sp+(S.sp===1?' step':' steps')+' per second';$('p0').value=S.p0;$('p0O').textContent=one(S.p0);$('cont').checked=S.cont;$('pc').value=S.pc;$('pcO').textContent=one(S.pc);$('dep').value=S.dep;$('sym').checked=S.sym;
+  const d=tl.d;$('nb').innerHTML=`<option value="a">${d===2?'All 8 neighbours, corners included':'All 26 neighbours, corners included'}</option><option value="n">${d===2?'The 4 that share a side':'The 6 that share a face'}</option>`;$('nb').value=S.nb;
+  $('tor').checked=S.tor;$('torT').textContent=d===2?'Join opposite sides (torus)':'Join opposite sides (3-torus)';$('cut').value=S.cut;$('cutAt').value=S.cutAt;$('cutO').textContent=Math.round(S.cutAt*100)+'%';$('cutL').hidden=S.cut==='n';$('only').checked=S.only;$('only3').style.display=d===3?'grid':'none';glc.style.display=d===3?'block':'none';
+  $('msg').textContent=d===3?(glBad?'3D needs WebGL 2, which this browser has turned off.':'Click a tile to seed a wave. Drag to turn, Shift-drag to move.'):'Click a tile to seed a wave. Drag to move, scroll to zoom.';save();wake()}
+function sync(){
+  const c=cur(),d=tl.d,x=c[edit],b=x.b;$('d2').setAttribute('aria-pressed',d===2);$('d3').setAttribute('aria-pressed',d===3);for(const k of'AB')$('t'+k).setAttribute('aria-pressed',edit===k);
+  $('tpre').innerHTML=TP[d].map((a,i)=>`<option value="${i}">${a[0]}</option>`).join('')+'<option value="c" hidden>Your own</option>';const j=JSON.stringify(c),m=TP[d].findIndex(a=>JSON.stringify(mk(a))===j);$('tpre').value=m<0?'c':m;
+  $('tb').innerHTML=Array.from({length:d===2?6:4},(_,i)=>`<option value="${i+2}">${i+2} per side</option>`).join('');$('tb').value=b;
+  $('grid').style.gridTemplateColumns=d===2?'minmax(0,200px)':`repeat(${b===2||b===4?2:3},minmax(0,1fr))`;
+  $('grid').innerHTML=Array.from({length:d===3?b:1},(_,h)=>`<div>${d===3?`<span class="lab">${h===0?'Bottom layer':h===b-1?'Top layer':'Layer '+(h+1)}</span>`:''}<div class="tg" style="grid-template-columns:repeat(${b},minmax(0,1fr))">${Array.from({length:b*b},(_,i)=>{const X=i%b,r=Math.floor(i/b),id=d===3?X+b*(h+b*r):X+b*(b-1-r);return`<button data-c="${id}" aria-pressed="${!!x.m[id]}" aria-label="Cell ${X+1}, ${r+1}${d===3?', layer '+(h+1):''}"></button>`}).join('')}</div></div>`).join('');
+  if($('seq')!==document.activeElement){$('seq').value=c.seq;$('seq').classList.remove('bad')}$('mix').value=c.rnd?'r':'f';$('mixF').hidden=!!c.rnd;$('mixR').hidden=!c.rnd;if(c.rnd){$('pb').value=c.rnd.p;$('pbO').textContent=Math.round(c.rnd.p*100)+'%'}
+  $('unused').hidden=used().includes(edit);$('unused').textContent=c.rnd?`Tile ${edit} isn’t used at this chance.`:`Tile ${edit} isn’t used yet. Add ${edit} to the order, or choose tiles at random.`;$('undo').disabled=!stack.length;$('redo').disabled=!fwd.length}
+let stack=[],fwd=[],lastT=JSON.stringify(tl);
+function edited(){const j=JSON.stringify(tl);if(j!==lastT){stack.push(lastT);if(stack.length>100)stack.shift();fwd=[];lastT=j}sync();rebuild();ui()}
+const go=(a,b)=>{if(!a.length)return;b.push(lastT);lastT=a.pop();tl=JSON.parse(lastT);sync();rebuild();ui()};$('undo').onclick=()=>go(stack,fwd);$('redo').onclick=()=>go(fwd,stack);
+for(const d of[2,3])$('d'+d).onclick=()=>{tl.d=d;edited()};
+$('tpre').onchange=e=>{const a=TP[tl.d][e.target.value];tl[tl.d]=mk(a);S.nb=a[5]||'a';edit='A';edited()};
+for(const k of'AB')$('t'+k).onclick=()=>{edit=k;sync()};
+const resized=(o,b)=>cells(b,tl.d,(x,y,z)=>x<o.b&&y<o.b&&z<o.b?o.m[x+o.b*(y+o.b*z)]:1);
+$('tb').onchange=e=>{const b=+e.target.value,c=cur();for(const k of c.rnd?'AB':edit)c[k]=resized(c[k],b);edited()};
+function mates(i){const b=cur()[edit].b,k=tl.d,s0=[i%b,Math.floor(i/b)%b,Math.floor(i/b/b)];if(!S.sym)return[i];const o=new Set,P=k===3?[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]:[[0,1,2],[1,0,2]];for(const s of P)for(let f=0;f<1<<k;f++){const[x,y,z]=s.map((a,j)=>j<k?(f>>j&1?b-1-s0[a]:s0[a]):0);o.add(x+b*(y+b*z))}return[...o]}
+$('grid').addEventListener('click',e=>{const id=e.target.dataset.c;if(id===undefined)return;const x=cur()[edit],m=[...x.m],on=m[+id]?0:1;for(const k of mates(+id))m[k]=on;if(!m.some(Boolean)){$('msg').textContent='A tile needs at least one filled cell.';return}x.m=m;edited();document.querySelector(`#grid [data-c="${id}"]`)?.focus()});
+$('rnd').onclick=()=>{const x=cur()[edit],b=x.b,p=.45+Math.random()*.35,key=c=>S.sym?c.map(v=>Math.min(v,b-1-v)).sort().join():c.join();let n;do{const r={};n=cells(b,tl.d,(X,Y,Z,c)=>r[key(c)]??=Math.random()<p)}while(!n.m.some(Boolean));x.m=n.m;edited()};
+$('sym').onchange=e=>{S.sym=e.target.checked;save()};
+$('mix').onchange=e=>{const c=cur();if(e.target.value==='r'){if(c.B.b!==c.A.b)c.B=resized(c.B,c.A.b);c.rnd={p:.5,seed:newSeed()}}else delete c.rnd;edited()};
+$('pb').oninput=e=>$('pbO').textContent=Math.round(e.target.value*100)+'%';$('pb').onchange=e=>{cur().rnd.p=+e.target.value;edited()};$('reseed').onclick=()=>{cur().rnd.seed=newSeed();edited()};
+$('seq').oninput=e=>{const v=e.target.value.toUpperCase().replace(/\s/g,''),ok=/^[AB]{1,10}$/.test(v);e.target.classList.toggle('bad',!ok);if(ok&&v!==cur().seq){cur().seq=v;edited()}};$('seq').onblur=()=>sync();
+$('dep').oninput=e=>$('depO').textContent=e.target.value;$('dep').onchange=e=>{S.dep=+e.target.value;rebuild();ui()};
+$('tor').onchange=e=>{S.tor=e.target.checked;rebuild();ui()};
+$('nb').onchange=e=>{S.nb=e.target.value;rebuild();ui()};
+$('cut').onchange=e=>{S.cut=e.target.value;dirty=true;ui()};$('cutAt').oninput=e=>{S.cutAt=+e.target.value;dirty=true;ui()};$('only').onchange=e=>{S.only=e.target.checked;dirty=true;ui()};
+$('play').onclick=()=>{playing=!playing;dirty=true;ui()};$('step').onclick=()=>{playing=false;tick();ui()};$('clear').onclick=()=>{S.cont=false;playing=false;clearW();ui()};
+$('sp').oninput=e=>{S.sp=+e.target.value;ui()};$('pc').oninput=e=>{S.pc=+e.target.value;ui()};$('p0').oninput=e=>{S.p0=+e.target.value;ui()};
+$('cont').onchange=e=>{S.cont=e.target.checked;note0();changed=true;if(S.cont)playing=true;ui()};
+const begin=f=>{S.cont=false;clearW();f();playing=true;ui()};
+$('sCor').onclick=()=>begin(()=>{seed([corner()]);solo=true});$('sMid').onclick=()=>begin(()=>{seed([central()]);solo=true});
+$('scat').onclick=()=>begin(()=>{const l=[];sprinkle(10**S.p0,i=>l.push(i));if(!l.length)l.push(la.sites[Math.floor(Math.random()*la.n)]);seed(l);solo=l.length===1});
+// ---------- remember ----------
+const state=()=>({tl,S});function save(){try{localStorage.setItem('waves1',JSON.stringify(state()))}catch(e){}}
+function start(d){
+  if(!d||!d.tl)try{d=JSON.parse(localStorage.getItem('waves1'))}catch(e){}
+  if(d&&d.tl&&d.S){tl=d.tl;Object.assign(S,d.S)}lastT=JSON.stringify(tl);sync();resize();rebuild();if(calm){for(let i=0;i<40;i++)tick();playing=false}ui();
+  const ro=new ResizeObserver(resize);ro.observe($('stage'))}
+const hot=window.claude?.hot;hot?.snapshot?.(state);hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>

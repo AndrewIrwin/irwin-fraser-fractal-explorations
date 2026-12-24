@@ -1,5 +1,7 @@
 # Fractal explorer
 
+**[Open the app](https://andrewirwin.github.io/irwin-fraser-fractal-explorations/)**
+
 An interactive fractal explorer in one HTML file. It is plain JavaScript with no libraries and no build step. Open `index.html` in a browser. The 3D view needs WebGL 2. The Jost typeface loads from Google Fonts, with a fallback when offline.
 
 ## Modes
@@ -73,4 +75,4 @@ Gardner's monthly run ended in December 1980. His fractal columns are from the 1
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE), copyright 2026 Andrew Irwin

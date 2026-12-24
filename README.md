@@ -77,6 +77,14 @@ New seeds, if any, then turn quiescent sites active. This order matters. A seed 
 
 The rule is the standard Greenberg–Hastings model of an excitable medium. It was chosen to match the abstract of Irwin and Fraser (1990), not copied from the paper's text, so details such as the neighbourhood may differ from the original.
 
+### The real thing
+
+The Belousov–Zhabotinsky (BZ) reaction shows waves like these in a dish of chemicals. Compare the app with this time-lapse:
+
+- **Video:** Stephen Morris, [The Belousov Zhabotinsky reaction 8 x normal speed (no music)](https://www.youtube.com/watch?v=jRQAndvF4sM), YouTube.
+
+See [Chemical waves and excitable media](#chemical-waves-and-excitable-media) for background reading.
+
 ## References
 
 The first paper prompted the Tiles mode and Fractal waves. The second prompted the Cantor λ mode.
@@ -85,6 +93,13 @@ The first paper prompted the Tiles mode and Fractal waves. The second prompted t
 - A. J. Irwin, S. J. Fraser and R. Kapral, "Stochastically induced coherence in bistable systems," *Physical Review Letters* **64**(20), 2343–2346 (1990). [doi:10.1103/PhysRevLett.64.2343](https://doi.org/10.1103/PhysRevLett.64.2343)
 
 The apps are independent implementations and do not reproduce the papers' figures.
+
+### Chemical waves and excitable media
+
+- [Belousov–Zhabotinsky reaction](https://en.wikipedia.org/wiki/Belousov%E2%80%93Zhabotinsky_reaction), Wikipedia. An introduction.
+- A. N. Zaikin and A. M. Zhabotinsky, "Concentration wave propagation in two-dimensional liquid-phase self-oscillating system," *Nature* **225**, 535–537 (1970). Waves in a thin layer of the BZ solution. [doi:10.1038/225535b0](https://doi.org/10.1038/225535b0)
+- A. T. Winfree, "Spiral waves of chemical activity," *Science* **175**, 634–636 (1972). A broken wave curls into spirals that crowd out the ring waves. One-way waves in Fractal waves act in a similar way. [doi:10.1126/science.175.4022.634](https://doi.org/10.1126/science.175.4022.634)
+- J. M. Greenberg and S. P. Hastings, "Spatial patterns for discrete models of diffusion in excitable media," *SIAM Journal on Applied Mathematics* **34**(3), 515–523 (1978). The three-state rule used in Fractal waves. [doi:10.1137/0134040](https://doi.org/10.1137/0134040)
 
 ### A. K. Dewdney, "Computer Recreations," *Scientific American*
 

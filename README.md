@@ -75,7 +75,7 @@ New seeds, if any, then turn quiescent sites active. This order matters. A seed 
 - On tree-like lattices with closed edges, such as the snowflake, every wave dies out once seeding stops. Joining the sides gives the snowflake loops that run through its corners and edges, so waves can persist.
 - Mixed fractals can repeat with periods longer than the basic 3 steps.
 
-The rule is the standard Greenberg–Hastings model of an excitable medium. It was chosen to match the abstract of Irwin and Fraser (1990), not copied from the paper's text, so details such as the neighbourhood may differ from the original.
+The rule is the one in Irwin and Fraser (1990), Eq. 1.1, with the same neighbourhood in 2D: every site that shares an edge or a corner. As in the paper, seeding is a separate step that acts only on quiescent sites. The rule is also known as the Greenberg–Hastings model of an excitable medium. The 3D lattices and the joined sides are additions here.
 
 ### The real thing
 
@@ -89,8 +89,8 @@ See [Chemical waves and excitable media](#chemical-waves-and-excitable-media) fo
 
 The first paper prompted the Tiles mode and Fractal waves. The second prompted the Cantor λ mode.
 
-- A. J. Irwin and S. J. Fraser, "Cellular automaton model of chemical wave propagation on fractals," *The Journal of Chemical Physics* **93**(5), 3471–3483 (1990). [doi:10.1063/1.458829](https://doi.org/10.1063/1.458829)
-- A. J. Irwin, S. J. Fraser and R. Kapral, "Stochastically induced coherence in bistable systems," *Physical Review Letters* **64**(20), 2343–2346 (1990). [doi:10.1103/PhysRevLett.64.2343](https://doi.org/10.1103/PhysRevLett.64.2343)
+- A. J. Irwin and S. J. Fraser, "Cellular automaton model of chemical wave propagation on fractals," *The Journal of Chemical Physics* **93**(5), 3471–3483 (1990). [doi:10.1063/1.458829](https://doi.org/10.1063/1.458829), [PDF at mmab.ca](https://www.mmab.ca/pubs/fraser-1990-jcp-ca.pdf)
+- A. J. Irwin, S. J. Fraser and R. Kapral, "Stochastically induced coherence in bistable systems," *Physical Review Letters* **64**(20), 2343–2346 (1990). [doi:10.1103/PhysRevLett.64.2343](https://doi.org/10.1103/PhysRevLett.64.2343), [PDF at mmab.ca](https://www.mmab.ca/pubs/ifk-prl-64-2343_figure_fixed.pdf)
 
 The apps are independent implementations and do not reproduce the papers' figures.
 

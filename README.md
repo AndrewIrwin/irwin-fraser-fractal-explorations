@@ -118,10 +118,6 @@ Gardner's monthly run ended in December 1980. His fractal columns are from the 1
 - "In which 'monster' curves force redefinition of the word 'curve'," **235**(6), 124 (December 1976). [doi:10.1038/scientificamerican1276-124](https://doi.org/10.1038/scientificamerican1276-124)
 - "White and brown music, fractal curves and one-over-f fluctuations," **238**(4), 16 (April 1978). [doi:10.1038/scientificamerican0478-16](https://doi.org/10.1038/scientificamerican0478-16)
 
-## License
-
-[MIT](LICENSE), copyright 2026 Andrew Irwin
-
 ## A comment on Q-A-R and S-I-R
 
 The three states of Fractal waves, quiescent, active and refractory (Q-A-R), line up with the susceptible, infected and recovered (S-I-R) states of epidemic models. A front of activity is an outbreak, a refractory site is immune, and a new seed is a case that arrives from outside.
@@ -142,3 +138,15 @@ The three states of Fractal waves, quiescent, active and refractory (Q-A-R), lin
 
 - W. O. Kermack and A. G. McKendrick, "A contribution to the mathematical theory of epidemics," *Proceedings of the Royal Society A* **115**, 700–721 (1927). [doi:10.1098/rspa.1927.0118](https://doi.org/10.1098/rspa.1927.0118)
 - P. Grassberger, "On the critical behavior of the general epidemic process and dynamical percolation," *Mathematical Biosciences* **63**, 157–172 (1983). [doi:10.1016/0025-5564(82)90036-0](https://doi.org/10.1016/0025-5564%2882%2990036-0)
+
+## Acknowledgements
+
+Simon Fraser (Chemistry, University of Toronto, St George & Scarborough) gently led me through all this work over three undergraduate research summers. It was a marvellous introduction to exploring ideas with a mentor and a computer.
+
+Claude Pro wrote all the code and everything but these two sentences with just a few sentences of prompts on the afternoon of December 24, 2026.
+
+## License
+
+[MIT](LICENSE), copyright 2026 Andrew Irwin
+
+

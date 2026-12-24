@@ -716,7 +716,11 @@ $('expo').oninput=e=>{set({expo:10**e.target.value});syncC()};$('rowN').onchange
 // ================= Switching =================
 const vs={};
 function show3(){const on=S.app==='t'&&tl.d===3;glc.style.display=on?'block':'none'}
-function goApp(a){if(a!==S.app){vs[S.app]={x:view.x,y:view.y,m:view.z/z0};setDive(false);S.app=a;const v=vs[a];if(v){setZ0();view={x:v.x,y:v.y,z:v.m*z0}}else fit()}
+// Direct links: #gasket, #tiles and #cantor open that mode, and the address follows the mode in view.
+const TAB={g:'gasket',t:'tiles',c:'cantor'},fromHash=()=>Object.keys(TAB).find(k=>'#'+TAB[k]===location.hash.toLowerCase());
+addEventListener('hashchange',()=>{const a=fromHash();if(a&&a!==S.app)goApp(a)});
+function goApp(a,quiet){if(!quiet&&fromHash()!==a)try{location.hash=TAB[a]}catch(e){}
+  if(a!==S.app){vs[S.app]={x:view.x,y:view.y,m:view.z/z0};setDive(false);S.app=a;const v=vs[a];if(v){setZ0();view={x:v.x,y:v.y,z:v.m*z0}}else fit()}
   show3();for(const k of'gtc'){$('A'+k).hidden=k!==a;$('n'+k).setAttribute('aria-pressed',k===a)}$('dive').hidden=a!=='g';document.querySelector('aside').scrollTop=0;ui();save()}
 for(const k of'gtc')$('n'+k).onclick=()=>goApp(k);
 // ---------- remember ----------
@@ -727,7 +731,7 @@ function start(d){
   if(d&&d.cfg&&Array.isArray(d.cfg.p)&&d.cfg.p.length>1){cfg=d.cfg;if(d.tl)tl=d.tl;if(d.cn)cn=d.cn;Object.assign(S,d.S);Object.assign(cam,d.cam);S.total=Math.min(S.total,2e6)}
   else if(calm){S.total=150000;S.playing=false}
   lastDoc=docNow();
-  derive();rows();rowsC();repick();sync();syncT();syncC();resize();goApp(S.app);hist();
+  derive();rows();rowsC();repick();sync();syncT();syncC();{const a=fromHash();if(a)S.app=a}resize();goApp(S.app,true);hist();
   if(d&&d.v&&W){[view.x,view.y]=d.v;view.z=d.v[2]*z0}
   const ro=new ResizeObserver(resize);ro.observe($('stage'));
   const re=()=>{theme();INK=ink.startsWith('rgb')?ink.match(/[\d.]+/g).slice(0,3).map(Number):[128,128,128];syncC();invalidate()};re();

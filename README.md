@@ -9,6 +9,8 @@ Each app is one HTML file in plain JavaScript, with no libraries and no build st
 
 ## Fractal explorer
 
+Link straight to a mode: [Gasket](https://andrewirwin.github.io/irwin-fraser-fractal-explorations/#gasket), [Tiles](https://andrewirwin.github.io/irwin-fraser-fractal-explorations/#tiles), [Cantor λ](https://andrewirwin.github.io/irwin-fraser-fractal-explorations/#cantor).
+
 ### Gasket
 
 A Sierpinski gasket, and anything else you can make from points and dilations.

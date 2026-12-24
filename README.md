@@ -121,3 +121,24 @@ Gardner's monthly run ended in December 1980. His fractal columns are from the 1
 ## License
 
 [MIT](LICENSE), copyright 2026 Andrew Irwin
+
+## A comment on Q-A-R and S-I-R
+
+The three states of Fractal waves, quiescent, active and refractory (Q-A-R), line up with the susceptible, infected and recovered (S-I-R) states of epidemic models. A front of activity is an outbreak, a refractory site is immune, and a new seed is a case that arrives from outside.
+
+| | Q-A-R, as in Fractal waves | Classic S-I-R |
+| --- | --- | --- |
+| Cycle | Q → A → R → Q | S → I → R, and R is final |
+| Immunity | Lasts one step | Lasts for ever |
+| Catching it | Certain, if a neighbour is active | A matter of rates or chance |
+| Space | Sites on a lattice, with fixed neighbours | Usually a well-mixed population |
+| Long run | Dies out, or cycles for ever on loops | Always burns out in a closed population |
+
+**Where they agree.** Start with a few seeds in a quiet lattice and add no more. Each connected site is then active exactly once, at the step when the nearest seed's front arrives. Making immunity permanent would change nothing about where or when activity spreads, so the result is an S-I-R epidemic on the lattice in which every contact infects.
+
+**Where they differ.** Because refractory sites become quiescent again, Q-A-R is closer to an S-I-R-S model, in which immunity wears off. A one-way wave on a loop can meet sites that have already recovered, and so go round for ever. That is the counterpart of a disease that becomes endemic. With permanent immunity it would stop after one lap. Tree-like lattices have no loops, so there activity needs a steady supply of new seeds, much as a disease in a small population may need imported cases.
+
+**What Q-A-R leaves out.** Infection here is certain, so there is no epidemic threshold: one seed reaches everything connected to it. When infection on a lattice is a matter of chance, an outbreak stays local below a critical infection rate and can spread without limit above it, and the transition belongs to the theory of percolation (Grassberger 1983).
+
+- W. O. Kermack and A. G. McKendrick, "A contribution to the mathematical theory of epidemics," *Proceedings of the Royal Society A* **115**, 700–721 (1927). [doi:10.1098/rspa.1927.0118](https://doi.org/10.1098/rspa.1927.0118)
+- P. Grassberger, "On the critical behavior of the general epidemic process and dynamical percolation," *Mathematical Biosciences* **63**, 157–172 (1983). [doi:10.1016/0025-5564(82)90036-0](https://doi.org/10.1016/0025-5564%2882%2990036-0)

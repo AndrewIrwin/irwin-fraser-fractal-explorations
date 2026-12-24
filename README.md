@@ -75,7 +75,7 @@ New seeds, if any, then turn quiescent sites active. This order matters. A seed 
 - On tree-like lattices with closed edges, such as the snowflake, every wave dies out once seeding stops. Joining the sides gives the snowflake loops that run through its corners and edges, so waves can persist.
 - Mixed fractals can repeat with periods longer than the basic 3 steps.
 
-The rule is the one in Irwin and Fraser (1990), Eq. 1.1, with the same neighbourhood in 2D: every site that shares an edge or a corner. As in the paper, seeding is a separate step that acts only on quiescent sites. The rule is also known as the Greenberg–Hastings model of an excitable medium. The 3D lattices and the joined sides are additions here.
+The rule is the one in Irwin and Fraser (1990), Eq. 1.1, with the same neighbourhood in 2D: every site that shares an edge or a corner. As in the paper, seeding is a separate step that acts only on quiescent sites. The rule is also known as the Greenberg–Hastings model of an excitable medium.
 
 ### The real thing
 
